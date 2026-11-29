@@ -6,7 +6,6 @@ import { getApiErrorMessage } from '../types'
 import { SUPPORTED_LANGUAGE_CODES } from '../i18n/supportedLanguages'
 import { detectBrowserLanguage } from '../i18n/detectBrowserLanguage'
 import { normalizeTileUrl, stripTileApiKey } from '../utils/tileUrl'
-import { clearTileCache } from '../sync/tilePrefetcher'
 import { rememberStartDestination, DEFAULT_START_PAGE, DEFAULT_START_TRIP_TAB } from '../utils/startDestination'
 
 interface SettingsState {
@@ -181,7 +180,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   updateSetting: async (key: keyof Settings, value: Settings[keyof Settings]) => {
     const next =
       key === 'map_tile_url' && typeof value === 'string' ? cleanTileTemplate(value) : value
-    if (key === 'carto_api_key' && next !== get().settings.carto_api_key) void clearTileCache()
+    if (key === 'carto_api_key' && next !== get().settings.carto_api_key) {
+      void import('../sync/tilePrefetcher').then(({ clearTileCache }) => clearTileCache()).catch(console.error)
+    }
     set((state) => ({
       settings: { ...state.settings, [key]: next },
     }))
@@ -213,7 +214,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     // Cached tiles are keyed by their full URL, so a new key leaves the whole
     // offline cache stranded behind the old one.
     if ('carto_api_key' in patch && patch.carto_api_key !== get().settings.carto_api_key) {
-      void clearTileCache()
+      void import('../sync/tilePrefetcher').then(({ clearTileCache }) => clearTileCache()).catch(console.error)
     }
     set((state) => ({
       settings: { ...state.settings, ...patch },

@@ -4,9 +4,9 @@ import { authApi } from '../api/client'
 import { connect, disconnect } from '../api/websocket'
 import type { User } from '../types'
 import { getApiErrorMessage } from '../types'
-import { tripSyncManager } from '../sync/tripSyncManager'
 import { reopenForUser, deleteCurrentUserDb } from '../db/offlineDb'
 import { setAuthed } from '../sync/authGate'
+import { forgetServerLanguage } from './settingsStore'
 import { isEffectivelyOffline, setForcedOffline } from '../sync/networkMode'
 import { mutationQueue } from '../sync/mutationQueue'
 import { registerSyncTriggers, unregisterSyncTriggers } from '../sync/syncTriggers'
@@ -14,7 +14,6 @@ import { useSystemNoticeStore } from './systemNoticeStore.js'
 import { clearAppearanceSnapshot } from '../theme/applyAppearance'
 import { clearAllPluginSessions } from './pluginStore'
 import { forgetStartDestination } from '../utils/startDestination'
-import { forgetServerLanguage } from './settingsStore'
 import { forgetResumeRoute } from '../utils/resumeRoute'
 import { markSignedOut, clearSignedOut } from '../utils/signedOut'
 import { forgetPushDeviceOnLogout, resyncPushSubscription } from '../push/webPush'
@@ -184,7 +183,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      tripSyncManager.syncAll().catch(console.error)
+      void import('../sync/tripSyncManager').then(({ tripSyncManager }) => tripSyncManager.syncAll()).catch(console.error)
       if (!data.user?.must_change_password) {
         useSystemNoticeStore.getState().fetch()
       }
@@ -210,7 +209,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      tripSyncManager.syncAll().catch(console.error)
+      void import('../sync/tripSyncManager').then(({ tripSyncManager }) => tripSyncManager.syncAll()).catch(console.error)
       if (!data.user?.must_change_password) {
         useSystemNoticeStore.getState().fetch()
       }
@@ -236,7 +235,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      tripSyncManager.syncAll().catch(console.error)
+      void import('../sync/tripSyncManager').then(({ tripSyncManager }) => tripSyncManager.syncAll()).catch(console.error)
       useSystemNoticeStore.getState().fetch()
       return data
     } catch (err: unknown) {
